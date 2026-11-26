@@ -1,0 +1,143 @@
+openapi: 3.0.3
+info:
+  title: Course Service API
+  version: 1.0.0
+  description: Quản lý khóa học, học liệu và ghi danh (Schema course_schema).
+servers:
+  - url: http://localhost:8081/api/v1
+    description: Course Service Local
+paths:
+  /courses:
+    post:
+      summary: Tạo khóa học mới (FR-03)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name]
+              properties:
+                code:
+                  type: string
+                  description: Mã khóa học (không trùng)
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Tạo thành công
+        '403':
+          description: Forbidden - Chỉ vai trò quan_tri được tạo
+        '409':
+          description: Conflict - Mã khóa học đã tồn tại
+  
+  /courses/{id}:
+    get:
+      summary: Lấy thông tin khóa học (Bao gồm học liệu và bài tập)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Thành công
+        '401':
+          description: Unauthorized - Chưa đăng nhập (FR-02)
+        '403':
+          description: Forbidden - Người học chưa ghi danh hoặc không phải giảng viên khóa (FR-05)
+
+  /courses/{id}/materials:
+    post:
+      summary: Thêm học liệu vào khóa (FR-04)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, url]
+              properties:
+                type:
+                  type: string
+                  enum: [FILE, LINK]
+                url:
+                  type: string
+      responses:
+        '201':
+          description: Thành công
+        '403':
+          description: Forbidden - Chỉ giảng viên của khóa được thêm
+
+  /courses/{id}/enrollments:
+    post:
+      summary: Ghi danh người học (FR-05)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [student_id]
+              properties:
+                student_id:
+                  type: string
+      responses:
+        '201':
+          description: Ghi danh thành công
+        '403':
+          description: Forbidden - Chỉ vai trò quan_tri được ghi danh
+
+  /internal/courses/{id}/enrollments/{userId}:
+    get:
+      summary: API nội bộ cho submission-service kiểm tra quyền ghi danh
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Trả về trạng thái true/false
+          content:
+            application/json:
+              schema:
+                type: boolean
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

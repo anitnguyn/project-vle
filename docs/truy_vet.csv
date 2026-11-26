@@ -1,0 +1,14 @@
+Ma_yeu_cau,Ten_yeu_cau,Muc_do,Thanh_phan_thiet_ke,Phuong_thuc_kiem_tra,Duong_dan_bang_chung,Trang_thai
+FR-01,Dang nhap OIDC,Bat buoc,BFF + Keycloak (IF-01),Demo,evidence/FR-01/,Chua hoan thanh
+FR-02,Tu choi chua dang nhap,Bat buoc,BFF Middleware,Kiem thu,evidence/FR-02/,Chua hoan thanh
+FR-03,Tao khoa hoc,Bat buoc,course-service (DR-01),Kiem thu,evidence/FR-03/,Chua hoan thanh
+FR-04,Dang hoc lieu,Bat buoc,course-service (DR-02),Demo,evidence/FR-04/,Chua hoan thanh
+FR-05,Ghi danh va chan truy cap,Bat buoc,course-service (DR-03),Kiem thu,evidence/FR-05/,Chua hoan thanh
+FR-06,Nop bai tap,Bat buoc,submission-service (DR-04),Kiem thu,evidence/FR-06/,Chua hoan thanh
+FR-07,Xem danh sach bai nop,Bat buoc,submission-service (IF-03),Demo,evidence/FR-07/,Chua hoan thanh
+FR-08,Mot lenh dung he thong,Bat buoc,Docker Compose (IF-04),Demo,evidence/FR-08/,Chua hoan thanh
+FR-09,Thao luan toi thieu,Nen co,course-service,Demo,evidence/FR-09/,Tuy chon
+NFR-01,Tach biet VLE CakePHP cu,Bat buoc,PostgreSQL 16 + Compose,Ra soat,docs/thiet_ke.md,Da thiet ke
+NFR-02,Het han phien dang nhap lai,Bat buoc,BFF + Keycloak Session,Kiem thu,evidence/NFR-02/,Chua hoan thanh
+NFR-03,Luu tep ngoai web root,Bat buoc,Docker Volume + API tai tep,Kiem thu,evidence/NFR-03/,Chua hoan thanh
+NFR-04,README dung lai duoc,Bat buoc,README.md,Demo,README.md,Da khoi tao

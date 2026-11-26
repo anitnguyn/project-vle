@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: Submission Service API
+  version: 1.0.0
+  description: Quản lý bài tập và tệp nộp (Schema submission_schema).
+servers:
+  - url: http://localhost:8082/api/v1
+    description: Submission Service Local
+paths:
+  /courses/{courseId}/assignments:
+    post:
+      summary: Tạo bài tập mới
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: courseId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+      responses:
+        '201':
+          description: Tạo thành công
+        '403':
+          description: Forbidden - Chỉ giảng viên khóa được tạo
+
+  /assignments/{id}/submissions:
+    post:
+      summary: Nộp bài tập (Upload file) (FR-06)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Nộp thành công (Ghi đè nếu đã nộp trước đó - DR-04)
+        '400':
+          description: Bad Request - Tệp sai định dạng hoặc quá dung lượng
+        '403':
+          description: Forbidden - Người học chưa ghi danh khóa học chứa bài tập này
+
+    get:
+      summary: Xem danh sách bài nộp của bài tập (FR-07)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Trả về danh sách bài nộp mới nhất của từng người học
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    student_id:
+                      type: string
+                    file_name:
+                      type: string
+                    submitted_at:
+                      type: string
+                      format: date-time
+        '403':
+          description: Forbidden - Chỉ giảng viên của khóa được xem
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

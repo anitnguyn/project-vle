@@ -1,0 +1,149 @@
+{
+  "realm": "vle-lab",
+  "enabled": true,
+  "ssoSessionIdleTimeout": 900,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "quan_tri"
+      },
+      {
+        "name": "giang_vien"
+      },
+      {
+        "name": "nguoi_hoc"
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "qt01",
+      "enabled": true,
+      "firstName": "qt01",
+      "lastName": "Lab",
+      "email": "qt01@lab.invalid",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Lab@2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "quan_tri"
+      ]
+    },
+    {
+      "username": "gv01",
+      "enabled": true,
+      "firstName": "gv01",
+      "lastName": "Lab",
+      "email": "gv01@lab.invalid",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Lab@2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "giang_vien"
+      ]
+    },
+    {
+      "username": "gv02",
+      "enabled": true,
+      "firstName": "gv02",
+      "lastName": "Lab",
+      "email": "gv02@lab.invalid",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Lab@2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "giang_vien"
+      ]
+    },
+    {
+      "username": "hv01",
+      "enabled": true,
+      "firstName": "hv01",
+      "lastName": "Lab",
+      "email": "hv01@lab.invalid",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Lab@2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "nguoi_hoc"
+      ]
+    },
+    {
+      "username": "hv02",
+      "enabled": true,
+      "firstName": "hv02",
+      "lastName": "Lab",
+      "email": "hv02@lab.invalid",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Lab@2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "nguoi_hoc"
+      ]
+    },
+    {
+      "username": "hv03",
+      "enabled": true,
+      "firstName": "hv03",
+      "lastName": "Lab",
+      "email": "hv03@lab.invalid",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Lab@2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "nguoi_hoc"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "vle-bff",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "doi-bi-mat-lab",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8080/*"
+      }
+    }
+  ]
+}
