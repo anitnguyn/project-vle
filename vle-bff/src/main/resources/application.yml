@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: vle-bff
+  thymeleaf:
+    cache: false
   security:
     oauth2:
       client:
@@ -18,3 +20,7 @@ spring:
         provider:
           keycloak:
             issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/vle-lab}
+app:
+  services:
+    course-url: ${COURSE_SERVICE_URL:http://localhost:8081}
+    submission-url: ${SUBMISSION_SERVICE_URL:http://localhost:8082}

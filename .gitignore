@@ -13,3 +13,13 @@ __pycache__/
 .DS_Store
 .idea/
 *.iml
+**/target/
+submissions/
+data/submissions/
+.env.*
+!.env.example
+*.log
+*.pem
+*.key
+*.p12
+*.jks
