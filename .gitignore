@@ -1,37 +1,15 @@
-
-# Environment variables and secrets
+# Tệp cấu hình môi trường chứa bí mật cục bộ
 .env
-.env.*
-!.env.example
 
-# Java / Maven
-**/target/
-*.class
-
-# Build files
+# Thư mục biên dịch & thư viện (Java / Node / Python)
+target/
 build/
-dist/
-
-# Node.js
 node_modules/
-
-# Python
 __pycache__/
-*.py[cod]
+*.pyc
 .venv/
-venv/
 
-# IDE and operating system
-.idea/
-.vscode/
+# Tệp hệ thống & IDE
 .DS_Store
-Thumbs.db
-
-# Logs
-*.log
-
-# Private keys and certificates
-*.pem
-*.key
-*.p12
-*.jks
+.idea/
+*.iml
