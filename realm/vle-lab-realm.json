@@ -145,8 +145,11 @@
         "post.logout.redirect.uris": "http://localhost:8080/*"
       },
       "defaultClientScopes": [
-        "vle-realm-roles"
-      ]
+        "vle-realm-roles",
+        "profile",
+        "email"
+      ],
+      "protocol": "openid-connect"
     }
   ],
   "clientScopes": [

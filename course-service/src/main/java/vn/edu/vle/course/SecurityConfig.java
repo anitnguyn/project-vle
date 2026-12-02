@@ -30,6 +30,15 @@ public class SecurityConfig {
     JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            System.out.println(
+                "[JWT DEBUG] realm_access = "
+                 + jwt.getClaims().get("realm_access")
+            );
+
+            System.out.println(
+                "[JWT DEBUG] resource_access = "
+                + jwt.getClaims().get("resource_access")
+            );
             Collection<GrantedAuthority> authorities = new ArrayList<>();
             Object raw = jwt.getClaims().get("realm_access");
             if (raw instanceof Map<?, ?> map && map.get("roles") instanceof List<?> roles) {

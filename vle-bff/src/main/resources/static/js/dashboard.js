@@ -4,7 +4,67 @@ const isTeacher = roles.includes('giang_vien');
 const isStudent = roles.includes('nguoi_hoc');
 const el = (id) => document.getElementById(id);
 const toast = (message, error=false) => { const t=el('toast'); t.textContent=message; t.style.background=error?'#9f3347':'#18243a'; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3200); };
-const request = async (url, options={}) => { const res=await fetch(url,{...options,headers:{...(options.headers||{}),...(options.body instanceof FormData?{}:{'Content-Type':'application/json'})}}); const text=await res.text(); let data; try{data=JSON.parse(text)}catch{data=text}; if(!res.ok) throw new Error(typeof data==='string'?data:(data.message||data.error||`HTTP ${res.status}`)); return data; };
+
+const getCsrfToken = () =>
+    document.querySelector('meta[name="_csrf"]')?.getAttribute('content');
+
+const getCsrfHeader = () =>
+    document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content')
+    || 'X-CSRF-TOKEN';
+
+const request = async (url, options = {}) => {
+    const method = (options.method || 'GET').toUpperCase();
+    const headers = { ...(options.headers || {}) };
+
+    // JSON requests
+    if (
+        options.body !== undefined &&
+        !(options.body instanceof FormData)
+    ) {
+        headers['Content-Type'] = 'application/json';
+    }
+
+    // Send CSRF token for unsafe HTTP methods
+    if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+        const token = getCsrfToken();
+
+        if (!token) {
+            throw new Error(
+                'Không tìm thấy CSRF Token. Hãy tải lại trang VLE.'
+            );
+        }
+
+        headers[getCsrfHeader()] = token;
+    }
+
+    const res = await fetch(url, {
+        ...options,
+        method,
+        headers,
+        credentials: 'same-origin'
+    });
+
+    const text = await res.text();
+
+    let data;
+
+    try {
+        data = JSON.parse(text);
+    } catch {
+        data = text;
+    }
+
+    if (!res.ok) {
+        throw new Error(
+            typeof data === 'string'
+                ? data
+                : (data.message || data.error || `HTTP ${res.status}`)
+        );
+    }
+
+    return data;
+};
+
 async function loadCourses(){ const container=el('courseList'); container.innerHTML='<div class="empty-state">Đang tải…</div>'; try{const courses=await request('/ui-api/courses'); el('courseCount').textContent=courses.length; if(!courses.length){container.innerHTML='<div class="empty-state">Chưa có khóa học hoặc tài khoản chưa được ghi danh.</div>';return;} container.innerHTML=courses.map(c=>`<article class="course-card"><span class="course-code">${esc(c.code)}</span><h3>${esc(c.name)}</h3><p>ID: ${esc(c.id)}</p><p>Giảng viên: ${esc(c.teacher_id||c.teacherId||'')}</p><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-outline" onclick="showMaterials('${c.id}')">Học liệu</button><button class="btn btn-outline" onclick="showAssignments('${c.id}')">Bài tập</button></div></article>`).join('');}catch(e){container.innerHTML='<div class="empty-state">Không tải được khóa học. Kiểm tra course-service đang chạy ở cổng 8081.</div>';}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function restrictPanels(){ if(el('adminPanel')) el('adminPanel').style.display=isAdmin?'block':'none'; if(el('enrollPanel')) el('enrollPanel').style.display=isAdmin?'block':'none'; if(el('teacherPanel')) el('teacherPanel').style.display=isTeacher?'block':'none'; if(el('assignmentPanel')) el('assignmentPanel').style.display=isTeacher?'block':'none'; }

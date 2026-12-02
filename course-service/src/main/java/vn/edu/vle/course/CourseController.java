@@ -3,7 +3,7 @@ package vn.edu.vle.course;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,11 +22,49 @@ public class CourseController {
     public Map<String,Object> health() { return Map.of("service", "course-service", "status", "UP"); }
 
     @GetMapping("/courses")
-    public List<Map<String,Object>> listCourses(Authentication auth) {
-        if (has(auth, "quan_tri")) return jdbc.queryForList("SELECT id::text AS id, code, name, teacher_id, created_at FROM course_schema.courses ORDER BY created_at DESC");
-        if (has(auth, "giang_vien")) return jdbc.queryForList("SELECT id::text AS id, code, name, teacher_id, created_at FROM course_schema.courses WHERE teacher_id=? ORDER BY created_at DESC", auth.getName());
-        return jdbc.queryForList("SELECT c.id::text AS id, c.code, c.name, c.teacher_id, c.created_at FROM course_schema.courses c JOIN course_schema.enrollments e ON e.course_id=c.id WHERE e.student_id=? ORDER BY c.created_at DESC", auth.getName());
+public List<Map<String,Object>> listCourses(Authentication auth) {
+
+    String principal = userId(auth);
+
+    System.out.println("===== COURSE SERVICE DEBUG =====");
+    System.out.println("Principal name: " + auth.getName());
+    System.out.println("JWT subject: " + principal);
+    System.out.println("Authorities: " + auth.getAuthorities());
+
+    if (has(auth, "quan_tri")) {
+        System.out.println("Branch: ADMIN");
+
+        return jdbc.queryForList(
+            "SELECT id::text AS id, code, name, teacher_id, created_at " +
+            "FROM course_schema.courses ORDER BY created_at DESC"
+        );
     }
+
+    if (has(auth, "giang_vien")) {
+        System.out.println("Branch: TEACHER");
+
+        return jdbc.queryForList(
+            "SELECT id::text AS id, code, name, teacher_id, created_at " +
+            "FROM course_schema.courses WHERE teacher_id=? ORDER BY created_at DESC",
+            principal
+        );
+    }
+
+    System.out.println("Branch: STUDENT");
+
+    List<Map<String,Object>> result = jdbc.queryForList(
+        "SELECT c.id::text AS id, c.code, c.name, c.teacher_id, c.created_at " +
+        "FROM course_schema.courses c " +
+        "JOIN course_schema.enrollments e ON e.course_id=c.id " +
+        "WHERE e.student_id=? ORDER BY c.created_at DESC",
+        principal
+    );
+
+    System.out.println("Returned course count: " + result.size());
+    System.out.println("================================");
+
+    return result;
+}
 
     @PostMapping("/courses")
     @ResponseStatus(HttpStatus.CREATED)
@@ -62,7 +100,7 @@ public class CourseController {
         String type = required(body.get("type"), "type").toLowerCase();
         if (!List.of("link").contains(type)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tệp phải được gửi bằng API upload multipart");
         String url = required(body.get("url"), "url");
-        return jdbc.queryForMap("INSERT INTO course_schema.materials(course_id,title,type,url,created_by) VALUES (?,?,?,?,?) RETURNING id::text AS id,course_id::text AS course_id,title,type,url,created_at", id,title,type,url,auth.getName());
+        return jdbc.queryForMap("INSERT INTO course_schema.materials(course_id,title,type,url,created_by) VALUES (?,?,?,?,?) RETURNING id::text AS id,course_id::text AS course_id,title,type,url,created_at", id,title,type,url,userId(auth));
     }
 
     @PostMapping("/courses/{id}/enrollments")
@@ -84,8 +122,18 @@ public class CourseController {
         try { course = jdbc.queryForMap("SELECT teacher_id FROM course_schema.courses WHERE id=?", id); }
         catch (Exception ex) { throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy khóa học"); }
         boolean admin = has(auth, "quan_tri");
-        boolean teacher = auth.getName().equals(String.valueOf(course.get("teacher_id")));
-        boolean enrolled = jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM course_schema.enrollments WHERE course_id=? AND student_id=?)", Boolean.class, id, auth.getName());
+        String principal = userId(auth);
+
+boolean teacher = principal.equals(
+    String.valueOf(course.get("teacher_id"))
+);
+
+boolean enrolled = jdbc.queryForObject(
+    "SELECT EXISTS(SELECT 1 FROM course_schema.enrollments WHERE course_id=? AND student_id=?)",
+    Boolean.class,
+    id,
+    principal
+);
         return Map.of("canAccess", admin || teacher || enrolled, "canTeach", admin || teacher, "enrolled", enrolled, "courseId", id.toString());
     }
 
@@ -98,6 +146,24 @@ public class CourseController {
         if (!Boolean.TRUE.equals(p.get("canTeach"))) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ giảng viên phụ trách hoặc quản trị được thao tác");
     }
     private boolean courseExists(UUID id) { return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM course_schema.courses WHERE id=?)", Boolean.class, id)); }
+    private String userId(Authentication auth) {
+
+    if (auth.getPrincipal() instanceof Jwt jwt) {
+
+        String subject = jwt.getSubject();
+
+        System.out.println("JWT claim keys: " + jwt.getClaims().keySet());
+
+        if (subject != null && !subject.isBlank()) {
+            return subject;
+        }
+    }
+
+    throw new ResponseStatusException(
+        HttpStatus.UNAUTHORIZED,
+        "Access Token không chứa claim sub hợp lệ"
+    );
+}
     private boolean has(Authentication a, String role) { return a.getAuthorities().stream().map(GrantedAuthority::getAuthority).anyMatch(x -> x.equals("ROLE_" + role)); }
     private void require(Authentication a, String role) { if (!has(a,role)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Thiếu vai trò " + role); }
     private String required(String v, String field) { if (v == null || v.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thiếu trường " + field); return v; }

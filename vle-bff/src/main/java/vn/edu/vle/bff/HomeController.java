@@ -34,8 +34,20 @@ public class HomeController {
     public String dashboard(@AuthenticationPrincipal OidcUser user,
                             @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client,
                             Model model) {
-        model.addAttribute("username", user.getPreferredUsername() == null ? user.getSubject() : user.getPreferredUsername());
-        model.addAttribute("fullName", user.getFullName() == null ? "" : user.getFullName());
+        String username = user.getPreferredUsername();
+
+if (username == null || username.isBlank()) {
+    username = user.getSubject();
+}
+
+String fullName = user.getFullName();
+
+if (fullName == null || fullName.isBlank()) {
+    fullName = username;
+}
+
+model.addAttribute("username", username);
+model.addAttribute("fullName", fullName);
         model.addAttribute("roles", realmRoles(user));
         model.addAttribute("subject", user.getSubject());
         model.addAttribute("courses", safeCourses(client));
@@ -45,11 +57,34 @@ public class HomeController {
     @GetMapping("/api/me")
     @ResponseBody
     public Map<String, Object> me(@AuthenticationPrincipal OidcUser user) {
-        return Map.of("sub", user.getSubject(),
-                "username", user.getPreferredUsername() == null ? "" : user.getPreferredUsername(),
-                "email", user.getEmail() == null ? "" : user.getEmail(),
-                "roles", realmRoles(user));
+
+    String preferredUsername =
+            user.getClaimAsString("preferred_username");
+
+    String usernameClaim =
+            user.getClaimAsString("username");
+
+    System.out.println("===== OIDC USER DEBUG =====");
+    System.out.println("Claim keys: " + user.getClaims().keySet());
+    System.out.println("preferred_username: " + preferredUsername);
+    System.out.println("username: " + usernameClaim);
+    System.out.println("===========================");
+
+    String username = "";
+
+    if (preferredUsername != null && !preferredUsername.isBlank()) {
+        username = preferredUsername;
+    } else if (usernameClaim != null && !usernameClaim.isBlank()) {
+        username = usernameClaim;
     }
+
+    return Map.of(
+            "sub", user.getSubject(),
+            "username", username,
+            "email", user.getEmail() == null ? "" : user.getEmail(),
+            "roles", realmRoles(user)
+    );
+}
 
     private List<String> realmRoles(OidcUser user) {
         Object raw = user.getClaims().get("realm_access");
