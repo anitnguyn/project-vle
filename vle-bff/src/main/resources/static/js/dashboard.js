@@ -72,8 +72,61 @@ function openDetails(title, subtitle, html){ const box=el('detailsSection'); box
 function closeDetails(){el('detailsSection').hidden=true;}
 async function showMaterials(id){try{const rows=await request(`/ui-api/courses/${id}/materials`);const html=rows.length?`<div class="course-grid">${rows.map(x=>`<article class="course-card"><span class="course-code">${esc(x.type)}</span><h3>${esc(x.title||'Học liệu')}</h3>${x.type==='file'?`<a href="/ui-api/courses/${id}/materials/${x.id}/download">Tải tệp ↧</a>`:`<a href="${esc(x.url)}" target="_blank" rel="noopener">Mở học liệu ↗</a>`}</article>`).join('')}</div>`:'<div class="empty-state">Khóa học chưa có học liệu.</div>';openDetails('Học liệu khóa học',`Course ID: ${id}`,html);}catch(e){toast(e.message,true)}}
 async function showAssignments(id){try{const rows=await request(`/ui-api/courses/${id}/assignments`);const cards=rows.map(x=>{const action=isStudent?`<form class="upload-form" onsubmit="uploadSubmission(event,'${x.id}')"><label>Tệp bài làm<input type="file" name="file" required></label><button class="btn btn-primary">Nộp bài</button></form>`:isTeacher?`<button class="btn btn-outline" onclick="viewSubmissions('${x.id}')">Xem bài nộp</button>`:'';return `<article class="course-card"><span class="course-code">BÀI TẬP</span><h3>${esc(x.title)}</h3><p>${esc(x.description||'')}</p><p>Hạn nộp: ${esc(x.due_at||'Không quy định')}</p><p>ID: ${esc(x.id)}</p>${action}</article>`}).join('');openDetails('Bài tập khóa học',`Course ID: ${id}`,rows.length?`<div class="course-grid">${cards}</div>`:'<div class="empty-state">Khóa học chưa có bài tập.</div>');}catch(e){toast(e.message,true)}}
-async function viewSubmissions(id){try{const rows=await request(`/ui-api/assignments/${id}/submissions`);const html=rows.length?`<div class="table-wrap"><table class="data-table"><thead><tr><th>Người học (sub)</th><th>Tên tệp</th><th>Dung lượng</th><th>Thời điểm nộp</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.student_id)}</td><td>${esc(x.original_filename)}</td><td>${Math.round((x.file_size||0)/1024)} KB</td><td>${esc(x.submitted_at)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty-state">Chưa có bài nộp.</div>';openDetails('Danh sách bài nộp',`Assignment ID: ${id}`,html);}catch(e){toast(e.message,true)}}
-async function uploadSubmission(event,id){event.preventDefault();const form=event.target;const data=new FormData(form);try{await request(`/ui-api/assignments/${id}/submissions`,{method:'POST',body:data});form.reset();toast('Nộp bài thành công');}catch(e){toast(e.message,true)}}
+async function viewSubmissions(id) {
+    try {
+        const rows = await request(
+            `/ui-api/assignments/${id}/submissions`
+        );
+
+        const html = rows.length
+            ? `
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Người học (sub)</th>
+                            <th>Tên tệp</th>
+                            <th>Dung lượng</th>
+                            <th>Thời điểm nộp</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ${rows.map(x => `
+                            <tr>
+                                <td>${esc(x.student_id)}</td>
+                                <td>${esc(x.original_filename)}</td>
+                                <td>
+                                    ${x.file_size < 1024
+                                        ? x.file_size + ' B'
+                                        : (x.file_size / 1024).toFixed(2) + ' KB'}
+                                </td>
+                                <td>${esc(x.submitted_at)}</td>
+                                <td>
+                                    <a class="btn btn-outline"
+                                       href="/ui-api/submissions/${encodeURIComponent(x.id)}/download">
+                                        Tải tệp ↧
+                                    </a>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+            `
+            : '<div class="empty-state">Chưa có bài nộp.</div>';
+
+        openDetails(
+            'Danh sách bài nộp',
+            `Assignment ID: ${id}`,
+            html
+        );
+
+    } catch (e) {
+        toast(e.message, true);
+    }
+}
 function formJson(form){return Object.fromEntries(new FormData(form).entries())}
 el('createCourseForm')?.addEventListener('submit',async e=>{e.preventDefault();try{await request('/ui-api/courses',{method:'POST',body:JSON.stringify(formJson(e.target))});e.target.reset();toast('Đã tạo khóa học');loadCourses()}catch(x){toast(x.message,true)}});
 el('materialForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const d=formJson(e.target);const id=d.courseId;delete d.courseId;await request(`/ui-api/courses/${id}/materials`,{method:'POST',body:JSON.stringify(d)});e.target.reset();toast('Đã thêm học liệu')}catch(x){toast(x.message,true)}});

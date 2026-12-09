@@ -93,7 +93,51 @@ public class BffApiController {
             @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient c) {
         return call(() -> rest.get().uri(submissionUrl + "/api/assignments/{id}/submissions", id).headers(h -> auth(h,c)).retrieve().toEntity(Object.class));
     }
+    @GetMapping("/submissions/{submissionId}/download")
+    public ResponseEntity<byte[]> downloadSubmission(
+        @PathVariable String submissionId,
+        @RegisteredOAuth2AuthorizedClient("keycloak")
+        OAuth2AuthorizedClient c) {
 
+    try {
+        ResponseEntity<byte[]> upstream = rest.get()
+                .uri(submissionUrl +
+                     "/api/submissions/{id}/download", submissionId)
+                .headers(h -> auth(h, c))
+                .retrieve()
+                .toEntity(byte[].class);
+
+        HttpHeaders headers = new HttpHeaders();
+
+        if (upstream.getHeaders().getContentType() != null) {
+            headers.setContentType(
+                upstream.getHeaders().getContentType()
+            );
+        }
+
+        if (upstream.getHeaders().getFirst(
+                HttpHeaders.CONTENT_DISPOSITION) != null) {
+            headers.set(
+                HttpHeaders.CONTENT_DISPOSITION,
+                upstream.getHeaders().getFirst(
+                    HttpHeaders.CONTENT_DISPOSITION
+                )
+            );
+        }
+
+        return new ResponseEntity<>(
+            upstream.getBody(),
+            headers,
+            upstream.getStatusCode()
+        );
+
+    } catch (RestClientResponseException ex) {
+        return ResponseEntity.status(ex.getStatusCode()).build();
+
+    } catch (Exception ex) {
+        return ResponseEntity.internalServerError().build();
+    }
+}
     @PostMapping(value="/courses/{id}/materials/upload", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> uploadMaterial(@PathVariable String id, @RequestPart("file") MultipartFile file,
             @RequestParam("title") String title, @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient c) throws Exception {
