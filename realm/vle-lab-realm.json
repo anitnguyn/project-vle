@@ -145,6 +145,7 @@
         "post.logout.redirect.uris": "http://localhost:8080/*"
       },
       "defaultClientScopes": [
+        "basic",
         "vle-realm-roles",
         "profile",
         "email"

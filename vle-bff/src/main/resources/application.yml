@@ -11,16 +11,18 @@ spring:
       client:
         registration:
           keycloak:
-            provider: keycloak
             client-id: ${OIDC_CLIENT_ID:vle-bff}
             client-secret: ${OIDC_CLIENT_SECRET:doi-bi-mat-lab}
             authorization-grant-type: authorization_code
             scope: openid, profile, email
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
-        provider:
-          keycloak:
-            issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/vle-lab}
 app:
+  oidc:
+    issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/vle-lab}
+    authorization-uri: ${OIDC_AUTHORIZATION_URI:http://localhost:8180/realms/vle-lab/protocol/openid-connect/auth}
+    token-uri: ${OIDC_TOKEN_URI:http://localhost:8180/realms/vle-lab/protocol/openid-connect/token}
+    jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8180/realms/vle-lab/protocol/openid-connect/certs}
+    user-info-uri: ${OIDC_USER_INFO_URI:http://localhost:8180/realms/vle-lab/protocol/openid-connect/userinfo}
   services:
     course-url: ${COURSE_SERVICE_URL:http://localhost:8081}
     submission-url: ${SUBMISSION_SERVICE_URL:http://localhost:8082}

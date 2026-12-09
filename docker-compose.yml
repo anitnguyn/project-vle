@@ -23,6 +23,7 @@ services:
     image: quay.io/keycloak/keycloak:26.0
     container_name: vle-keycloak
     command: start-dev --import-realm
+    restart: unless-stopped
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
@@ -37,6 +38,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+      start_period: 30s
 
   course-service:
     build: ./course-service
@@ -98,11 +100,12 @@ services:
         condition: service_started
     environment:
       SERVER_PORT: 8080
-      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/vle-lab
-      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/token
-      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/certs
-      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_USER_INFO_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/userinfo
-      SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-vle-bff-secret}
+      OIDC_ISSUER_URI: http://localhost:8180/realms/vle-lab
+      OIDC_AUTHORIZATION_URI: http://localhost:8180/realms/vle-lab/protocol/openid-connect/auth
+      OIDC_TOKEN_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/token
+      OIDC_JWK_SET_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/certs
+      OIDC_USER_INFO_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/userinfo
+      SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-doi-bi-mat-lab}
       COURSE_SERVICE_URL: http://course-service:8081
       SUBMISSION_SERVICE_URL: http://submission-service:8082
     ports:

@@ -72,6 +72,49 @@ function openDetails(title, subtitle, html){ const box=el('detailsSection'); box
 function closeDetails(){el('detailsSection').hidden=true;}
 async function showMaterials(id){try{const rows=await request(`/ui-api/courses/${id}/materials`);const html=rows.length?`<div class="course-grid">${rows.map(x=>`<article class="course-card"><span class="course-code">${esc(x.type)}</span><h3>${esc(x.title||'Học liệu')}</h3>${x.type==='file'?`<a href="/ui-api/courses/${id}/materials/${x.id}/download">Tải tệp ↧</a>`:`<a href="${esc(x.url)}" target="_blank" rel="noopener">Mở học liệu ↗</a>`}</article>`).join('')}</div>`:'<div class="empty-state">Khóa học chưa có học liệu.</div>';openDetails('Học liệu khóa học',`Course ID: ${id}`,html);}catch(e){toast(e.message,true)}}
 async function showAssignments(id){try{const rows=await request(`/ui-api/courses/${id}/assignments`);const cards=rows.map(x=>{const action=isStudent?`<form class="upload-form" onsubmit="uploadSubmission(event,'${x.id}')"><label>Tệp bài làm<input type="file" name="file" required></label><button class="btn btn-primary">Nộp bài</button></form>`:isTeacher?`<button class="btn btn-outline" onclick="viewSubmissions('${x.id}')">Xem bài nộp</button>`:'';return `<article class="course-card"><span class="course-code">BÀI TẬP</span><h3>${esc(x.title)}</h3><p>${esc(x.description||'')}</p><p>Hạn nộp: ${esc(x.due_at||'Không quy định')}</p><p>ID: ${esc(x.id)}</p>${action}</article>`}).join('');openDetails('Bài tập khóa học',`Course ID: ${id}`,rows.length?`<div class="course-grid">${cards}</div>`:'<div class="empty-state">Khóa học chưa có bài tập.</div>');}catch(e){toast(e.message,true)}}
+async function uploadSubmission(event, assignmentId) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const fileInput = form.querySelector('input[type="file"][name="file"]');
+    const file = fileInput?.files?.[0];
+
+    if (!file) {
+        toast('Vui lòng chọn tệp bài làm trước khi nộp.', true);
+        return;
+    }
+
+    // Keep the browser-generated multipart boundary. Do not set Content-Type manually.
+    const formData = new FormData(form);
+    const button = form.querySelector('button[type="submit"], button:not([type])');
+    const originalButtonText = button?.textContent || 'Nộp bài';
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = 'Đang nộp...';
+    }
+
+    try {
+        const result = await request(
+            `/ui-api/assignments/${encodeURIComponent(assignmentId)}/submissions`,
+            {
+                method: 'POST',
+                body: formData
+            }
+        );
+
+        toast(`Nộp bài thành công: ${result.original_filename || file.name}`);
+        form.reset();
+    } catch (error) {
+        toast(error.message || 'Không thể nộp bài. Vui lòng thử lại.', true);
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = originalButtonText;
+        }
+    }
+}
+
 async function viewSubmissions(id) {
     try {
         const rows = await request(

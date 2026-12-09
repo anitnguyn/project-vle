@@ -19,7 +19,17 @@ Tại thư mục gốc dự án, tạo tệp biến môi trường và khởi ch
 ```bash
 cp -n .env.example .env
 # chỉnh mật khẩu riêng trong .env nếu cần
+docker compose config --quiet
 docker compose up -d --build
+docker compose ps -a
+``` 
+
+Nếu Docker trên Ubuntu yêu cầu quyền quản trị, thêm `sudo` trước các lệnh `docker compose`.
+Không chạy đồng thời ba ứng dụng bằng `mvn spring-boot:run` trên host, vì chúng sẽ chiếm các cổng `8080`, `8081`, `8082` mà container cần dùng.
+
+BFF được cấu hình riêng các OIDC endpoint: trình duyệt đi tới Keycloak qua `localhost:8180`, còn BFF gọi token/JWKS/UserInfo qua DNS nội bộ `keycloak:8080`. Cách này tránh để container BFF thực hiện discovery nhầm tới `localhost` của chính nó; giá trị issuer vẫn là `http://localhost:8180/realms/vle-lab` để kiểm tra ID token.
+
+**Lưu ý dữ liệu:** Không dùng `docker compose down -v` khi chỉ muốn dựng lại ứng dụng. Tùy chọn `-v` xóa volume PostgreSQL và volume dữ liệu học liệu/bài nộp. Thông thường chỉ cần `docker compose down` (không có `-v`) rồi `docker compose up -d --build`.
 
 ## 3. Cập nhật database hiện có
 Nếu volume PostgreSQL đã được tạo từ bản skeleton cũ, script `db/init.sql` không tự chạy lại. Chạy migration một lần:
@@ -39,7 +49,7 @@ cd course-service && mvn spring-boot:run
 ```bash
 cd submission-service && mvn spring-boot:run
 ```
-Để login OIDC trên máy đang mở trình duyệt, forward các cổng 8080 và 8180 trong VS Code Remote SSH. Course và Submission cần 8081, 8082.
+Để login OIDC trên máy đang mở trình duyệt, forward các cổng 8080 và 8180 trong VS Code Remote SSH. Course và Submission cần 8081, 8082. Không chạy chế độ này cùng lúc với Compose trên cùng máy vì sẽ trùng cổng.
 
 ## 5. Tài khoản lab
 - Quản trị: `qt01`
@@ -78,5 +88,14 @@ Tệp bài nộp lưu ở `SUBMISSION_STORAGE_DIR` (mặc định `/tmp/vle-subm
 ## 9. Chính sách nộp bài
 Chọn lưu **lần nộp mới nhất** cho mỗi cặp bài tập/người học (`UNIQUE(assignment_id, student_id)`); bản ghi được cập nhật khi nộp lại. Tệp cũ không tự xóa, cần tác vụ dọn rác định kỳ nếu đưa vào sử dụng lâu dài.
 
-## 10. Giới hạn bản cập nhật
-Các endpoint nghiệp vụ đã được bổ sung để chạy theo luồng API; cần chạy kiểm thử tích hợp trên máy Ubuntu thực tế sau khi áp dụng migration và cấu hình Keycloak. Giao diện hiện có màn hình đăng nhập, dashboard và form quản trị/giảng viên cơ bản. FR-08 yêu cầu đóng gói toàn bộ app + DB + Keycloak bằng một lệnh Compose vẫn cần hoàn thiện/test riêng; hiện tại Compose khởi động PostgreSQL và Keycloak, còn 3 ứng dụng chạy bằng Maven trên host.
+## 10. Kiểm tra khi Compose không khởi động
+
+1. Dừng các tiến trình `mvn spring-boot:run` đang chạy trong ba terminal bằng `Ctrl+C`.
+2. Kiểm tra cổng bị chiếm: `sudo ss -ltnp | grep -E ':(5432|8080|8081|8082|8180)\b'`.
+3. Kiểm tra cú pháp và biến môi trường: `sudo docker compose config --quiet`.
+4. Xem trạng thái kể cả container đã thoát: `sudo docker compose ps -a`.
+5. Xem log: `sudo docker compose logs --tail=150 db keycloak course-service submission-service vle-bff`.
+
+Nếu có lỗi `address already in use`, xử lý tiến trình đang chiếm cổng rồi chạy lại Compose. Nếu Keycloak ở trạng thái `unhealthy`, đọc log Keycloak trước; các service phụ thuộc sẽ chưa được khởi động. Nếu container BFF thoát, xem log `vle-bff` để xác định lỗi OIDC hoặc cấu hình.
+
+Compose trong repo này đóng gói đủ năm service. Việc hoàn tất FR-08 vẫn cần chạy thử trên máy Ubuntu/máy sạch và lưu ảnh hoặc video chứng minh trang đăng nhập truy cập được, theo tiêu chí SRS.
