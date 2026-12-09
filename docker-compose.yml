@@ -12,6 +12,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./db/migrations/002_vle_features.sql:/docker-entrypoint-initdb.d/02-vle-features.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d vle_db"]
       interval: 5s
@@ -25,10 +26,88 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
       - "8180:8080"
     volumes:
       - ./realm:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080;echo -e 'GET /realms/vle-lab/.well-known/openid-configuration HTTP/1.1\r\nhost: localhost\r\nConnection: close\r\n\r\n' >&3;grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  course-service:
+    build: ./course-service
+    container_name: vle-course-service
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/vle_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-Lab@2026}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/vle-lab
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/certs
+      MATERIAL_STORAGE_DIR: /data/materials
+    ports:
+      - "8081:8081"
+    volumes:
+      - vle_data:/data
+
+  submission-service:
+    build: ./submission-service
+    container_name: vle-submission-service
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      course-service:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8082
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/vle_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-Lab@2026}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/vle-lab
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/certs
+      COURSE_SERVICE_URL: http://course-service:8081
+      SUBMISSION_STORAGE_DIR: /data/submissions
+    ports:
+      - "8082:8082"
+    volumes:
+      - vle_data:/data
+
+  vle-bff:
+    build: ./vle-bff
+    container_name: vle-bff
+    restart: unless-stopped
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      course-service:
+        condition: service_started
+      submission-service:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8080
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/vle-lab
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/token
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_USER_INFO_URI: http://keycloak:8080/realms/vle-lab/protocol/openid-connect/userinfo
+      SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-vle-bff-secret}
+      COURSE_SERVICE_URL: http://course-service:8081
+      SUBMISSION_SERVICE_URL: http://submission-service:8082
+    ports:
+      - "8080:8080"
 
 volumes:
   pgdata: {}
+  vle_data: {}

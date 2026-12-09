@@ -1,38 +1,25 @@
 # VLE cơ bản — BFF + Course Service + Submission Service
 
-Bản cập nhật triển khai nghiệp vụ nền tảng theo SRS-TTTN-L2: OIDC/PKCE, quản lý khóa học, học liệu, ghi danh, bài tập, nộp bài và xem bài nộp. Công nghệ: Java 21, Spring Boot 3.4.5, PostgreSQL 16, Keycloak 26, Thymeleaf.
+Hệ thống VLE cơ bản triển khai theo đặc tả SRS-TTTN-L2: đăng nhập một lần OIDC/PKCE qua Keycloak, quản lý khóa học, học liệu, ghi danh, bài tập, nộp bài và xem bài nộp.
+- **Công nghệ sử dụng:** Java 21, Spring Boot 3.4.5, PostgreSQL 16, Keycloak 26.0, Thymeleaf, Docker Engine & Docker Compose v2.
 
 ## Kiến trúc và cổng
-- `vle-bff`: 8080 — đăng nhập OIDC, giữ phiên và giao diện web.
-- `course-service`: 8081 — khóa học, học liệu, ghi danh, kiểm tra quyền truy cập.
-- `submission-service`: 8082 — bài tập, bài nộp và tải tệp có kiểm tra quyền.
-- Keycloak: 8180 — realm `vle-lab`.
-- PostgreSQL: 5432 — schema `course_schema` và `submission_schema`.
+- `vle-bff`: `8080` — đăng nhập OIDC, giữ phiên và giao diện web.
+- `course-service`: `8081` — khóa học, học liệu, ghi danh, kiểm tra quyền truy cập.
+- `submission-service`: `8082` — bài tập, bài nộp và tải tệp có kiểm tra quyền.
+- `keycloak`: `8180` — quản lý định danh và phân quyền realm `vle-lab`.
+- `db` (PostgreSQL 16): `5432` — database `vle_db` gồm schema `course_schema` và `submission_schema`.
 
-## 1. Môi trường
-Cần JDK 21, Maven 3.9+, Docker Engine và Docker Compose v2.
+## 1. Môi trường yêu cầu
+- **Để dựng toàn bộ hệ thống (FR-08):** Chỉ cần Docker Engine và Docker Compose v2 (không cần cài sẵn JDK hay Maven trên máy sạch).
+- **Để phát triển/chạy trực tiếp trên host:** Cần JDK 21 và Maven 3.9+.
 
-Kiểm tra Maven đang dùng đúng JDK:
+## 2. Dựng toàn bộ hệ thống bằng một lệnh (FR-08)
+Tại thư mục gốc dự án, tạo tệp biến môi trường và khởi chạy toàn bộ 5 container (`db`, `keycloak`, `course-service`, `submission-service`, `vle-bff`):
 ```bash
-java -version
-javac -version
-mvn -version
-```
-Ba lệnh phải trỏ tới cùng JDK 21. Nếu `java` là 21 nhưng `mvn -version` vẫn báo 17, đặt `JAVA_HOME` về JDK 21 trước khi chạy Maven.
-
-## 2. Khởi động hạ tầng
-```bash
-cp .env.example .env
+cp -n .env.example .env
 # chỉnh mật khẩu riêng trong .env nếu cần
-# Docker Compose v2:
-docker compose up -d
-```
-Đợi Keycloak và PostgreSQL sẵn sàng:
-```bash
-docker compose ps
-curl -f http://localhost:8180/realms/vle-lab/.well-known/openid-configuration
-```
-Keycloak import realm từ `realm/vle-lab-realm.json` khi realm chưa tồn tại.
+docker compose up -d --build
 
 ## 3. Cập nhật database hiện có
 Nếu volume PostgreSQL đã được tạo từ bản skeleton cũ, script `db/init.sql` không tự chạy lại. Chạy migration một lần:
